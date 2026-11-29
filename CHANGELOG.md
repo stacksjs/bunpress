@@ -1,3 +1,17 @@
+[Compare changes](https://github.com/stacksjs/bunpress/compare/v0.2.35...v0.2.36)
+
+## 🐛 Bug Fixes
+
+- **serve**: resolve markdown.themeConfig chrome options and clean self-closing img lazy-loading ([a63a329](https://github.com/stacksjs/bunpress/commit/a63a329)) _(by Chris <chrisbreuer93@gmail.com>)_
+
+## 🔧 Chores
+
+- release v0.2.36 ([0851a88](https://github.com/stacksjs/bunpress/commit/0851a88)) _(by Chris <chrisbreuer93@gmail.com>)_
+
+## Contributors
+
+- _Chris <chrisbreuer93@gmail.com>_
+
 [Compare changes](https://github.com/stacksjs/bunpress/compare/v0.2.34...v0.2.35)
 
 ## ✨ Features
