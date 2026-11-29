@@ -1,7 +1,7 @@
 import type { BunPressConfig } from '../packages/bunpress/src/types'
 import { describe, expect, it } from 'bun:test'
 import { defaultConfig } from '../packages/bunpress/src/config'
-import { wrapInLayout } from '../packages/bunpress/src/serve'
+import { markdownToHtml, wrapInLayout } from '../packages/bunpress/src/serve'
 
 /**
  * `themeConfig` is accepted in two places: at the top level, where it is
@@ -68,5 +68,32 @@ describe('themeConfig to CSS', () => {
     expect(html.match(/\.code-group-tab\.active\s*\{/g)).toHaveLength(1)
     expect(html).toContain('--bp-code-tab-active-text-color:var(--bp-c-brand-1)')
     expect(html).not.toContain('border-bottom-color:#3451b2')
+  })
+
+  it('reads logo, footer, and socialLinks from markdown.themeConfig', async () => {
+    const html = await render({
+      ...BASE,
+      markdown: {
+        ...BASE.markdown,
+        themeConfig: {
+          logo: '/images/tipami.svg',
+          footer: { message: 'Tipami Docs', copyright: 'Copyright Tipami' },
+          socialLinks: [{ icon: 'github', link: 'https://github.com/stacksjs/smakelo' }],
+        },
+      },
+    } as BunPressConfig)
+
+    expect(html).toContain('src="/images/tipami.svg"')
+    expect(html).toContain('Tipami Docs')
+    expect(html).toContain('https://github.com/stacksjs/smakelo')
+    expect(html).not.toContain('https://github.com/stacksjs/bunpress')
+  })
+
+  it('strips trailing self-closing slash when adding lazy loading to markdown images', async () => {
+    const { html } = await markdownToHtml('![Tipami](/images/tipami.png)')
+
+    expect(html).toContain('<img src="/images/tipami.png" alt="Tipami" loading="lazy" decoding="async">')
+    expect(html).not.toContain(' / loading="lazy"')
+    expect(html).not.toContain('<img  ')
   })
 })

@@ -220,6 +220,22 @@ const SOCIAL_ICONS: Record<string, string> = {
   x: '<path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>',
 }
 
+function isDefaultSocialLinks(links?: Array<{ icon: string, link: string }>): boolean {
+  const defaults = defaultConfig.themeConfig?.socialLinks
+  if (!links || !defaults || links.length !== defaults.length)
+    return false
+  return links.every((item, i) => item.icon === defaults[i]?.icon && item.link === defaults[i]?.link)
+}
+
+function resolveThemeConfig(config: BunPressConfig) {
+  const nested = config.markdown?.themeConfig
+  const top = config.themeConfig
+  const merged = { ...nested, ...top }
+  if (nested?.socialLinks !== undefined && isDefaultSocialLinks(top?.socialLinks))
+    merged.socialLinks = nested.socialLinks
+  return merged
+}
+
 /**
  * Render the configured social links.
  *
@@ -228,7 +244,7 @@ const SOCIAL_ICONS: Record<string, string> = {
  * it linked back here.
  */
 function generateSocialLinks(config: BunPressConfig): string {
-  const links = config.themeConfig?.socialLinks ?? []
+  const links = resolveThemeConfig(config).socialLinks ?? []
 
   return links
     .map(({ icon, link }) => {
@@ -1259,7 +1275,7 @@ function generateFontTags(config: BunPressConfig): { fontLinks: string, fontFace
  * and the fallback would do nothing at all.
  */
 function generateThemeOverrideCss(config: BunPressConfig): string {
-  const theme = { ...config.markdown?.themeConfig, ...config.themeConfig }
+  const theme = resolveThemeConfig(config)
 
   const vars: string[] = []
   const set = (name: string, value?: string): void => {
@@ -1430,7 +1446,7 @@ async function generateDocFooter(
   docsDir: string,
   sourceFile?: string,
 ): Promise<string> {
-  const theme = config.themeConfig
+  const theme = resolveThemeConfig(config)
   let editLinkHtml = ''
   let lastUpdatedHtml = ''
 
@@ -1503,7 +1519,8 @@ export async function wrapInLayout(
   const t = (key: string): string => resolvedI18n.translate(key, activeLocale)
 
   // Support both top-level config (VitePress-style) and markdown.title format
-  const title = config.title || config.themeConfig?.siteTitle || config.markdown?.title || 'BunPress Documentation'
+  const themeConfig = resolveThemeConfig(config)
+  const title = config.title || themeConfig.siteTitle || config.markdown?.title || 'BunPress Documentation'
 
   // The page's own identity, distinct from the site's. Without this every page
   // in a site shipped the same <title>, description, Open Graph and Twitter
@@ -1593,7 +1610,7 @@ export async function wrapInLayout(
 
   // Rendered only when configured — an empty bordered strip at the bottom of
   // every page is worse than no footer.
-  const footerConfig = config.themeConfig?.footer
+  const footerConfig = themeConfig.footer
   const footer = (footerConfig?.message || footerConfig?.copyright)
     ? await render('footer', {
         message: footerConfig.message ? `<p class="BPFooter-message">${footerConfig.message}</p>` : '',
@@ -1615,8 +1632,8 @@ export async function wrapInLayout(
       })
     : ''
 
-  const logo = config.themeConfig?.logo
-    ? `<img class="BPNavBarTitle-logo" src="${escapeHtmlAttribute(config.themeConfig.logo)}" alt="">`
+  const logo = themeConfig.logo
+    ? `<img class="BPNavBarTitle-logo" src="${escapeHtmlAttribute(themeConfig.logo)}" alt="">`
     : ''
 
   // The stacked nav for narrow viewports. The doc layout already has a
@@ -2403,11 +2420,12 @@ function addExternalLinkIcons(html: string): string {
  */
 function processImagesHtml(html: string): string {
   // Add lazy loading to img tags without loading attribute
-  return html.replace(/<img([^>]+)>/g, (match, attrs) => {
-    if (attrs.includes('loading='))
+  return html.replace(/<img(\s[^>]*?)>/g, (match, attrs: string) => {
+    if (/\bloading\s*=/.test(attrs))
       return match
 
-    return `<img ${attrs} loading="lazy" decoding="async">`
+    const cleaned = attrs.trim().replace(/\/$/, '').trimEnd()
+    return `<img ${cleaned} loading="lazy" decoding="async">`
   })
 }
 
