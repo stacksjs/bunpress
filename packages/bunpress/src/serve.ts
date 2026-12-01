@@ -1013,7 +1013,7 @@ function prefixRootPath(config: BunPressConfig, value: string): string {
 }
 
 function prefixRootRelativeAttributes(html: string, config: BunPressConfig): string {
-  return html.replace(/\b(href|src|action)="(\/[^"]*)"/g, (match, attribute, value) => {
+  return html.replace(/\b(href|src|poster|action)="(\/[^"]*)"/g, (match, attribute, value) => {
     const prefixed = prefixRootPath(config, value)
     return prefixed === value ? match : `${attribute}="${prefixed}"`
   })
@@ -1521,6 +1521,7 @@ export async function wrapInLayout(
   // Support both top-level config (VitePress-style) and markdown.title format
   const themeConfig = resolveThemeConfig(config)
   const title = config.title || themeConfig.siteTitle || config.markdown?.title || 'BunPress Documentation'
+  const navTitle = themeConfig.siteTitle ?? title
 
   // The page's own identity, distinct from the site's. Without this every page
   // in a site shipped the same <title>, description, Open Graph and Twitter
@@ -1644,7 +1645,7 @@ export async function wrapInLayout(
   // `navbar: false` in frontmatter drops the whole bar — used for embeds and
   // standalone pages that supply their own chrome.
   const navbarFor = async (variant: 'doc' | 'plain'): Promise<string> => frontmatter.navbar === false ? '' : render('navbar', {
-    title,
+    title: navTitle,
     logo,
     localeSwitcher,
     nav,

@@ -135,4 +135,22 @@ describe('the client router under a base path', () => {
     expect(html).toContain('var path = sitePath(location.pathname);')
     expect(html).toContain('class="BPSidebarItem-link is-active" href="/docs/guide/intro"')
   })
+
+  it('prefixes video poster attributes and honors themeConfig.siteTitle in the navbar', async () => {
+    const html = await wrapInLayout(
+      '<video controls src="/screens/film-desktop.mp4" poster="/screens/index/guest-desktop.png"></video>',
+      {
+        verbose: false,
+        title: 'Tipami Documentation',
+        markdown: {},
+        basePath: '/docs',
+        themeConfig: { siteTitle: 'Tipami' },
+      } as any,
+      '/screens',
+    )
+    expect(html).toContain('src="/docs/screens/film-desktop.mp4"')
+    expect(html).toContain('poster="/docs/screens/index/guest-desktop.png"')
+    expect(html).toContain('<span class="BPNavBarTitle-text">Tipami</span>')
+    expect(html).toContain('<title>Tipami Documentation</title>')
+  })
 })

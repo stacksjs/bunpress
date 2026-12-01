@@ -1060,6 +1060,20 @@ mjx-container > svg {
   font-weight: 600;
 }
 
+.bp-doc p > img,
+.bp-doc figure > img,
+.bp-doc video {
+  border-radius: 10px;
+  border: 1px solid var(--bp-c-divider);
+  box-shadow: var(--bp-shadow-1);
+  background: var(--bp-c-bg-soft);
+}
+
+.bp-doc video {
+  width: 100%;
+  margin: 16px 0;
+}
+
 /**
  * Lists
  * -------------------------------------------------------------------------- */
