@@ -1,3 +1,17 @@
+[Compare changes](https://github.com/stacksjs/bunpress/compare/v0.2.36...v0.2.37)
+
+## 🐛 Bug Fixes
+
+- **serve**: prefix video poster under basePath, honor siteTitle in navbar, and frame doc media ([92757f7](https://github.com/stacksjs/bunpress/commit/92757f7)) _(by Chris <chrisbreuer93@gmail.com>)_
+
+## 🔧 Chores
+
+- release v0.2.37 ([e785451](https://github.com/stacksjs/bunpress/commit/e785451)) _(by Chris <chrisbreuer93@gmail.com>)_
+
+## Contributors
+
+- _Chris <chrisbreuer93@gmail.com>_
+
 [Compare changes](https://github.com/stacksjs/bunpress/compare/v0.2.35...v0.2.36)
 
 ## 🐛 Bug Fixes
