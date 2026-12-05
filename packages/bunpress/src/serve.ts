@@ -32,6 +32,7 @@ import { withCodeMasked } from './markdown-fences'
 import { clearComponentCache, resolveStxComponents } from './stx-components'
 import { clearTemplateCache, render } from './template-loader'
 import { messagePreviewCSS, renderMessagePreview } from './message-previews'
+import { screenGalleryCSS, screenGalleryScript } from './screen-gallery'
 import { getThemeCSS } from './themes'
 import { buildTocHierarchy, defaultTocConfig, extractHeadings, filterHeadings, generateInlineTocHtml, generateSlug, markdownHeadingText, reserveUniqueSlug } from './toc'
 import { getConfiguredBasePath, siteUrl } from './site-url'
@@ -1577,7 +1578,7 @@ export async function wrapInLayout(
   // Combine custom scripts with analytics and structured data
   const customScripts = config.markdown?.scripts?.map(script => `<script>${script}</script>`).join('\n') || ''
   const localeDetection = generateLocaleDetectionScript(resolvedI18n)
-  const scripts = [structuredData, fathomScript, analyticsScript, customScripts, localeDetection ? `<script>${localeDetection}</script>` : ''].filter(Boolean).join('\n')
+  const scripts = [structuredData, fathomScript, analyticsScript, customScripts, `<script data-bp-screen-gallery="1">${screenGalleryScript}</script>`, localeDetection ? `<script>${localeDetection}</script>` : ''].filter(Boolean).join('\n')
 
   // Pre-generate nav so we can scan all HTML for crosswind utility classes
   const nav = generateNav(config, currentPath)
@@ -1671,7 +1672,7 @@ export async function wrapInLayout(
   // Home layout - nav bar + hero/features/body, no sidebar
   if (layout === 'home') {
     const crosswindCSS = await generateCrosswindCSSFromHtml(`${content}\n${nav}`)
-    const themedCSS = `${fontFaceCss}\n${themeCSS}\n${syntaxHighlightingStyles}\n${messagePreviewCSS}\n${crosswindCSS}\n${baseDocCss}\n${extraCss}\n${themeOverrideCss}`
+    const themedCSS = `${fontFaceCss}\n${themeCSS}\n${syntaxHighlightingStyles}\n${messagePreviewCSS}\n${screenGalleryCSS}\n${crosswindCSS}\n${baseDocCss}\n${extraCss}\n${themeOverrideCss}`
     const customCSS = minifyCss(`${themedCSS}\n${darkModeFallbackCSS(themedCSS)}`)
 
     const html = await render('layout-home', {
@@ -1694,7 +1695,7 @@ export async function wrapInLayout(
   // Page layout - nav bar, full-width content, no sidebar, no TOC
   if (layout === 'page') {
     const crosswindCSS = await generateCrosswindCSSFromHtml(`${content}\n${nav}`)
-    const themedCSS = `${fontFaceCss}\n${themeCSS}\n${syntaxHighlightingStyles}\n${messagePreviewCSS}\n${crosswindCSS}\n${baseDocCss}\n${extraCss}\n${themeOverrideCss}`
+    const themedCSS = `${fontFaceCss}\n${themeCSS}\n${syntaxHighlightingStyles}\n${messagePreviewCSS}\n${screenGalleryCSS}\n${crosswindCSS}\n${baseDocCss}\n${extraCss}\n${themeOverrideCss}`
     const customCSS = minifyCss(`${themedCSS}\n${darkModeFallbackCSS(themedCSS)}`)
 
     const html = await render('layout-page', {
@@ -1734,7 +1735,7 @@ export async function wrapInLayout(
   const pageTOC = outline.aside
 
   const crosswindCSS = await generateCrosswindCSSFromHtml(`${docContent}\n${nav}\n${sidebar}`)
-  const themedCSS = `${fontFaceCss}\n${themeCSS}\n${syntaxHighlightingStyles}\n${messagePreviewCSS}\n${crosswindCSS}\n${baseDocCss}\n${longPageCss}\n${extraCss}\n${themeOverrideCss}`
+  const themedCSS = `${fontFaceCss}\n${themeCSS}\n${syntaxHighlightingStyles}\n${messagePreviewCSS}\n${screenGalleryCSS}\n${crosswindCSS}\n${baseDocCss}\n${longPageCss}\n${extraCss}\n${themeOverrideCss}`
   const customCSS = minifyCss(`${themedCSS}\n${darkModeFallbackCSS(themedCSS)}`)
 
   const docFooter = `${pager}${await generateDocFooter(config, frontmatter, activeLocale, docsDir, sourceFile)}`
