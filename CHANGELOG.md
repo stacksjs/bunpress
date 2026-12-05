@@ -1,3 +1,17 @@
+[Compare changes](https://github.com/stacksjs/bunpress/compare/v0.2.37...v0.2.38)
+
+## ✨ Features
+
+- **bunpress**: add device-framed screen gallery, interactive filters, and lightbox ([79a9222](https://github.com/stacksjs/bunpress/commit/79a9222)) _(by Chris <chrisbreuer93@gmail.com>)_
+
+## 🔧 Chores
+
+- release v0.2.38 ([d0af95f](https://github.com/stacksjs/bunpress/commit/d0af95f)) _(by Chris <chrisbreuer93@gmail.com>)_
+
+## Contributors
+
+- _Chris <chrisbreuer93@gmail.com>_
+
 [Compare changes](https://github.com/stacksjs/bunpress/compare/v0.2.36...v0.2.37)
 
 ## 🐛 Bug Fixes
