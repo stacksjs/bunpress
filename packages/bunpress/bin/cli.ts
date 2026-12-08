@@ -199,7 +199,7 @@ export async function buildDocs(options: CliOption = {}): Promise<boolean> {
 
   try {
     const count = await withBuildOutput(finalOutdir, async (outdir) => {
-      const markdownFiles = await findMarkdownFiles(docsDir)
+      const markdownFiles = await findMarkdownFiles(docsDir, bunPressConfig.srcExclude)
       if (markdownFiles.length === 0)
         throw new Error('No markdown files found in docs directory')
       if (verbose) {
@@ -524,7 +524,7 @@ async function generateLlmMarkdown(options: CliOption = {}): Promise<boolean> {
   }
 
   // Find all markdown files
-  const markdownFiles = await findMarkdownFiles(docsDir)
+  const markdownFiles = await findMarkdownFiles(docsDir, bunPressConfig.srcExclude)
 
   if (markdownFiles.length === 0) {
     console.log('No markdown files found in docs directory')

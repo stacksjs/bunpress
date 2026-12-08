@@ -411,7 +411,7 @@ export async function buildSearchIndex(docsDir: string, config?: BunPressConfig)
   const options = resolveSearchOptions(search)
 
   const i18n = resolveI18nConfig(config)
-  const excludeMatchers = options.exclude.map(pattern => new Glob(pattern))
+  const excludeMatchers = [...options.exclude, ...(config?.srcExclude ?? [])].map(pattern => new Glob(pattern))
   const records: SearchRecord[] = []
   const sourcePaths = new Set<string>()
   const byLocale = new Map<string, Set<string>>()

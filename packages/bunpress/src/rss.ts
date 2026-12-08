@@ -2,6 +2,7 @@ import type { BunPressConfig } from './types'
 import { YAML } from 'bun'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
+import { excludedSource } from './markdown-pages'
 import { siteUrl } from './site-url'
 
 export interface RssFeedConfig {
@@ -87,7 +88,7 @@ export async function buildRssFeed(
   const maxItems = rssConfig?.maxItems || 20
   const fullContent = rssConfig?.fullContent || false
 
-  const items = await collectRssItems(docsDir, baseUrl, fullContent)
+  const items = await collectRssItems(docsDir, baseUrl, fullContent, config.srcExclude ?? [])
   items.sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime())
   const limitedItems = items.slice(0, maxItems)
 
@@ -141,9 +142,11 @@ async function collectRssItems(
   docsDir: string,
   baseUrl: string,
   fullContent: boolean,
+  srcExclude: readonly string[] = [],
 ): Promise<RssItem[]> {
   const items: RssItem[] = []
-  const files = await findMarkdownFiles(docsDir)
+  const notPage = excludedSource(srcExclude)
+  const files = (await findMarkdownFiles(docsDir)).filter(file => !notPage(path.relative(docsDir, file)))
 
   for (const filePath of files) {
     const content = await fs.promises.readFile(filePath, 'utf-8')

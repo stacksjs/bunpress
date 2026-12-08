@@ -3514,7 +3514,7 @@ export async function startServer(options: {
       // default-locale copy last, so an untranslated page still renders.
       const { locale, path: localePath } = splitLocaleFromPath(i18n, path)
       try {
-        const catalog = createMarkdownPageCatalog(await findMarkdownFiles(root), root, i18n)
+        const catalog = createMarkdownPageCatalog(await findMarkdownFiles(root, bunPressConfig.srcExclude), root, i18n)
         const page = catalog.findPage(locale, localePath)
         if (page) {
           const markdown = await Bun.file(page.sourceFile).text()

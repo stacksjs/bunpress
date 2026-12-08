@@ -164,6 +164,19 @@ features: {
 }
 ```
 
+## Keeping Files Out of the Site
+
+Markdown that lives beside the docs but is not documentation, such as decision records, runbooks or drafts, can stay in `docsDir` without becoming pages. List it in `srcExclude` as glob patterns relative to `docsDir`:
+
+```typescript
+const config: BunPressOptions = {
+  docsDir: './docs',
+  srcExclude: ['adr/**', 'runbooks/**', 'drafts/*.md'],
+}
+```
+
+An excluded file is not built or served. It is also kept out of search, the sitemap, the RSS feed, `llms.txt` and the SEO check. A page that links to one fails the build, the same as a link to a missing file, so internal notes can't leak through a link.
+
 ## Complete Example
 
 Here's a complete configuration example:

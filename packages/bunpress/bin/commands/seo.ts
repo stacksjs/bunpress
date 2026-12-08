@@ -3,6 +3,7 @@ import * as path from 'node:path'
 import { YAML } from 'bun'
 import { colorize, logError, logInfo, logSuccess, logWarning, table } from '../utils'
 import { config } from '../../src/config'
+import { excludedSource } from '../../src/markdown-pages'
 import type { BunPressConfig } from '../../src/types'
 import { stripFencedCode } from '../../src/markdown-fences'
 import { generateSlug, markdownHeadingText, reserveUniqueSlug } from '../../src/toc'
@@ -49,7 +50,8 @@ export async function seoCheck(options: {
   }
 
   // Find all markdown files
-  const files = await findMarkdownFiles(docsDir)
+  const notPage = excludedSource(bunPressConfig.srcExclude)
+  const files = (await findMarkdownFiles(docsDir)).filter(file => !notPage(path.relative(docsDir, file)))
   report.totalPages = files.length
 
   // Check each file

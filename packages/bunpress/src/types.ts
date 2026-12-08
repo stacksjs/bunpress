@@ -99,6 +99,14 @@ export interface BunPressConfig {
   docsDir?: string
 
   /**
+   * Glob patterns, relative to `docsDir`, for markdown files that are not
+   * pages: kept in the repository beside the docs (decision records, runbooks,
+   * drafts) but never built, served, indexed, listed in the sitemap or feed,
+   * or written to llms.txt. Like VitePress's `srcExclude`.
+   */
+  srcExclude?: string[]
+
+  /**
    * Output directory for build artifacts
    * @default './dist'
    */

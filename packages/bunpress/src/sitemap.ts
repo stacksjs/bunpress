@@ -1,6 +1,7 @@
 import type { BunPressConfig, SitemapChangefreq, SitemapEntry } from './types'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
+import { excludedSource } from './markdown-pages'
 import { siteUrl } from './site-url'
 
 /**
@@ -11,6 +12,7 @@ async function sitemapEntriesFor(docsDir: string, config: BunPressConfig, baseUr
   const sitemapConfig = config.sitemap
   const entries = await collectSitemapEntries(
     docsDir,
+    config.srcExclude ?? [],
     baseUrl,
     sitemapConfig?.defaultPriority ?? 0.5,
     sitemapConfig?.defaultChangefreq || 'monthly',
@@ -93,6 +95,7 @@ export async function generateSitemap(
  */
 async function collectSitemapEntries(
   docsDir: string,
+  srcExclude: readonly string[],
   _baseUrl: string,
   defaultPriority: number,
   defaultChangefreq: SitemapChangefreq,
@@ -101,7 +104,8 @@ async function collectSitemapEntries(
   changefreqMap: Record<string, SitemapChangefreq>,
 ): Promise<SitemapEntry[]> {
   const entries: SitemapEntry[] = []
-  const files = await findMarkdownFiles(docsDir)
+  const notPage = excludedSource(srcExclude)
+  const files = (await findMarkdownFiles(docsDir)).filter(file => !notPage(path.relative(docsDir, file)))
 
   for (const filePath of files) {
     const relativePath = path.relative(docsDir, filePath)

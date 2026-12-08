@@ -24,11 +24,23 @@ export interface MarkdownPageContext {
 /** Per-render boundaries for authored content expanded from another file. */
 export type MarkdownLinkOrigins = Map<string, MarkdownPage | null>
 
-export async function findMarkdownFiles(dir: string): Promise<string[]> {
+export async function findMarkdownFiles(dir: string, srcExclude: readonly string[] = []): Promise<string[]> {
+  const excluded = excludedSource(srcExclude)
   const files: string[] = []
-  for await (const file of new Glob('**/*.md').scan({ cwd: dir, onlyFiles: true }))
-    files.push(join(dir, file))
+  for await (const file of new Glob('**/*.md').scan({ cwd: dir, onlyFiles: true })) {
+    if (!excluded(file))
+      files.push(join(dir, file))
+  }
   return files
+}
+
+/**
+ * Whether a path relative to `docsDir` matches one of `srcExclude`'s patterns:
+ * a markdown file kept beside the docs that is not a page.
+ */
+export function excludedSource(srcExclude: readonly string[] = []): (relativePath: string) => boolean {
+  const matchers = srcExclude.map(pattern => new Glob(pattern))
+  return relativePath => matchers.some(matcher => matcher.match(relativePath.replace(/\\/g, '/').replace(/^\.\//, '')))
 }
 
 function encodePath(path: string): string {
