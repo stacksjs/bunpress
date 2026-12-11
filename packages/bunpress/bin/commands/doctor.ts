@@ -1,3 +1,4 @@
+import { Glob } from 'bun'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { colorize, logError, logInfo, logSuccess, logWarning } from '../utils'
@@ -79,7 +80,6 @@ export async function doctorCommand(options: DoctorOptions = {}): Promise<boolea
   const docsDir = join(process.cwd(), docsDirSetting)
 
   if (existsSync(docsDir)) {
-    const { Glob } = await import('bun')
     const glob = new Glob('**/*.md')
     let mdCount = 0
 

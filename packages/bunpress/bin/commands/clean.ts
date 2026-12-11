@@ -1,3 +1,4 @@
+import { Glob } from 'bun'
 import { existsSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -16,7 +17,6 @@ interface CleanOptions {
  */
 async function getDirectorySize(dirPath: string): Promise<number> {
   try {
-    const { Glob } = await import('bun')
     const glob = new Glob('**/*')
     let totalSize = 0
 

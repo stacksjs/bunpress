@@ -1,3 +1,4 @@
+import { Glob } from 'bun'
 import { join } from 'node:path'
 import { colorize, formatBytes, getFileSize, logError, logInfo, table } from '../utils'
 import { config } from '../../src/config'
@@ -71,7 +72,6 @@ export async function statsCommand(options: StatsOptions = {}): Promise<boolean>
     console.log(colorize('\nAnalyzing documentation...\n', 'bold'))
 
     // Find all markdown files
-    const { Glob } = await import('bun')
     const glob = new Glob('**/*.md')
     const files: FileStats[] = []
 
