@@ -7,6 +7,8 @@ import {
   BUNPRESS_CLOUDFRONT_REWRITE_COMMENT,
   deployCommand,
   ensureDirectoryIndexRewriteFunction,
+  getApexDomain,
+  resolveCloudflareHostnames,
 } from '../packages/bunpress/bin/commands/deploy'
 
 describe('BUNPRESS_CLOUDFRONT_REWRITE_CODE', () => {
@@ -145,6 +147,34 @@ describe('deployCommand --config and --dry-run', () => {
       config: cfg,
       dryRun: true,
       skipDns: true,
+      skipBuild: true,
+    })
+
+    expect(ok).toBe(true)
+  })
+
+  it('supports driver: cloudflare in dry-run mode and resolves apex/www hostnames', async () => {
+    expect(getApexDomain('den-shell.org')).toBe('den-shell.org')
+    expect(getApexDomain('docs.den-shell.org')).toBe('den-shell.org')
+    expect(resolveCloudflareHostnames('den-shell.org')).toEqual(['den-shell.org', 'www.den-shell.org'])
+    expect(resolveCloudflareHostnames('den-shell.org', false)).toEqual(['den-shell.org'])
+    expect(resolveCloudflareHostnames('docs.den-shell.org')).toEqual(['docs.den-shell.org'])
+
+    const dir = mkdtempSync(join(tmpdir(), 'bp-cf-'))
+    const cfg = join(dir, 'cf.config.ts')
+    writeFileSync(cfg, `export default {
+      outDir: './docs/dist',
+      cloud: {
+        driver: 'cloudflare',
+        project: 'den-shell',
+        domain: 'den-shell.org',
+        dnsProvider: { provider: 'porkbun' },
+      },
+    }\n`)
+
+    const ok = await deployCommand({
+      config: cfg,
+      dryRun: true,
       skipBuild: true,
     })
 

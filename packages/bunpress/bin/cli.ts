@@ -720,10 +720,14 @@ cli
   })
 
 cli
-  .command('deploy', 'Deploy documentation to AWS using CloudFormation (S3 + CloudFront + Route53/Porkbun/GoDaddy)')
+  .command('deploy', 'Deploy documentation to AWS (S3 + CloudFront) or Cloudflare Pages')
+  .option('--driver <driver>', 'Cloud driver (aws, cloudflare)')
   .option('--config <config>', 'Path to config file')
   .option('--dir <dir>', 'Documentation directory')
   .option('--outdir <outdir>', 'Output directory')
+  .option('--project <project>', 'Cloudflare Pages project name')
+  .option('--branch <branch>', 'Cloudflare Pages branch name')
+  .option('--preview', 'Deploy a Cloudflare Pages preview branch instead of production', { default: false })
   .option('--region <region>', 'AWS region for S3 bucket')
   .option('--bucket <bucket>', 'S3 bucket name (auto-generated if not provided)')
   .option('--domain <domain>', 'Custom domain (e.g., docs.example.com)')
@@ -732,7 +736,7 @@ cli
   .option('--stack-name <stackName>', 'CloudFormation stack name')
   .option('--hosted-zone-id <hostedZoneId>', 'Route53 hosted zone ID (auto-detected from domain)')
   .option('--certificate-arn <certificateArn>', 'ACM certificate ARN (auto-created if not provided)')
-  .option('--dns-provider <dnsProvider>', 'External DNS provider (porkbun, godaddy, route53)')
+  .option('--dns-provider <dnsProvider>', 'DNS provider (cloudflare, porkbun, godaddy, route53)')
   .option('--skip-build', 'Skip building docs before deploying', { default: false })
   .option('--skip-dns', 'Skip DNS verification and record updates', { default: false })
   .option('--clean', 'Clean existing files from the S3 bucket before uploading', { default: false })
@@ -740,6 +744,10 @@ cli
   .option('--dry-run', 'Show configuration without deploying', { default: false })
   .option('--verbose', 'Enable verbose logging', { default: defaultOptions.verbose })
   .action(async (options: CliOption & {
+    driver?: 'aws' | 'cloudflare'
+    project?: string
+    branch?: string
+    preview?: boolean
     region?: string
     bucket?: string
     domain?: string

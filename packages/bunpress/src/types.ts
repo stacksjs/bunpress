@@ -232,11 +232,28 @@ export interface CloudConfig {
    *
    * @default 'aws'
    *
-   * Only AWS is implemented - the deploy path is CloudFormation, S3 and
-   * CloudFront throughout. It is declared, and checked, so that asking for
-   * anything else fails with that sentence rather than quietly deploying to AWS.
+   * Supported drivers:
+   * - `'aws'`: CloudFormation, S3, CloudFront, ACM, and Route53 / Porkbun / GoDaddy DNS
+   * - `'cloudflare'`: Cloudflare Pages direct upload with Cloudflare DNS (and optional Porkbun nameserver delegation)
    */
-  driver?: 'aws'
+  driver?: 'aws' | 'cloudflare'
+
+  /**
+   * Cloudflare Pages project name (defaults to the normalized domain / site name).
+   */
+  project?: string
+
+  /**
+   * Production branch name for Cloudflare Pages deployments.
+   * @default 'main'
+   */
+  branch?: string
+
+  /**
+   * For apex domains on Cloudflare Pages, whether to also attach and route `www.<domain>`.
+   * @default true
+   */
+  attachWww?: boolean
 
   /**
    * AWS region for deployment
@@ -328,7 +345,7 @@ export interface DnsProviderOptions {
   /**
    * DNS provider type
    */
-  provider: 'porkbun' | 'godaddy' | 'route53'
+  provider: 'porkbun' | 'godaddy' | 'route53' | 'cloudflare'
 
   /**
    * API key for Porkbun or GoDaddy

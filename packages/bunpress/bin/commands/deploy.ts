@@ -50,9 +50,13 @@ async function loadTsCloud(): Promise<any> {
 }
 
 export interface DeployOptions {
+  driver?: 'aws' | 'cloudflare'
   config?: string
   dir?: string
   outdir?: string
+  project?: string
+  branch?: string
+  preview?: boolean
   region?: string
   bucket?: string
   domain?: string
@@ -67,7 +71,27 @@ export interface DeployOptions {
   skipDns?: boolean
   clean?: boolean
   invalidate?: boolean
-  dnsProvider?: string // 'porkbun' | 'godaddy' | 'route53'
+  dnsProvider?: string // 'porkbun' | 'godaddy' | 'route53' | 'cloudflare'
+}
+
+/**
+ * Extract the apex domain (e.g. `den-shell.org` from `docs.den-shell.org`).
+ */
+export function getApexDomain(hostname: string): string {
+  const cleaned = hostname.replace(/\.$/, '').toLowerCase()
+  const parts = cleaned.split('.')
+  return parts.length <= 2 ? cleaned : parts.slice(-2).join('.')
+}
+
+/**
+ * Resolve hostnames to attach to Cloudflare Pages for a configured domain.
+ */
+export function resolveCloudflareHostnames(domain?: string, attachWww: boolean = true): string[] {
+  if (!domain)
+    return []
+  const cleaned = domain.replace(/\.$/, '').toLowerCase()
+  const isApex = cleaned.split('.').length === 2
+  return isApex && attachWww ? [cleaned, `www.${cleaned}`] : [cleaned]
 }
 
 /**
@@ -208,7 +232,236 @@ function getDnsProviderConfig(
     }
   }
 
-  throw new Error(`Unknown DNS provider: ${provider}. Supported: porkbun, godaddy, route53`)
+  if (provider === 'cloudflare') {
+    return { provider: 'cloudflare' }
+  }
+
+  throw new Error(`Unknown DNS provider: ${provider}. Supported: cloudflare, porkbun, godaddy, route53`)
+}
+
+/**
+ * Deploy documentation to Cloudflare Pages via @stacksjs/ts-cloud,
+ * reconciling custom domains, Cloudflare DNS zone/records, and optional
+ * Porkbun registrar nameserver delegation.
+ */
+async function deployCloudflarePages(
+  bunPressConfig: BunPressConfig,
+  options: DeployOptions,
+  resolved: {
+    fullDomain?: string
+    siteName: string
+    sourceDir: string
+    verbose: boolean
+  },
+): Promise<boolean> {
+  const cloudConfig = bunPressConfig.cloud || {}
+  const { fullDomain, siteName, sourceDir, verbose } = resolved
+  const projectName = (options.project || cloudConfig.project || siteName).toLowerCase().replace(/[^a-z0-9-]/g, '-')
+  const productionBranch = options.branch || cloudConfig.branch || 'main'
+  const branch = options.preview
+    ? (process.env.GITHUB_SHA?.slice(0, 8) || 'preview')
+    : productionBranch
+  const attachWww = cloudConfig.attachWww !== false
+  const hostnames = resolveCloudflareHostnames(fullDomain, attachWww)
+  const apexDomain = fullDomain ? getApexDomain(fullDomain) : undefined
+  const dnsProviderName = options.dnsProvider || cloudConfig.dnsProvider?.provider || 'cloudflare'
+
+  if (options.dryRun) {
+    logInfo('Dry run mode - no changes will be made')
+    console.log('\nConfiguration:')
+    console.log('  Driver: cloudflare')
+    console.log(`  Project: ${projectName}`)
+    console.log(`  Branch: ${branch}${options.preview ? ' (preview)' : ' (production)'}`)
+    console.log(`  Source Dir: ${sourceDir}`)
+    console.log(`  Domains: ${hostnames.length > 0 ? hostnames.join(', ') : 'none (*.pages.dev only)'}`)
+    console.log(`  DNS Provider: ${dnsProviderName}${options.skipDns ? ' (skipped)' : ''}`)
+    console.log(`  Build Docs: ${options.skipBuild ? 'skipped (--skip-build)' : 'yes'}`)
+    return true
+  }
+
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID
+
+  if (!apiToken || !accountId) {
+    logError('Cloudflare credentials not found. Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID environment variables.')
+    return false
+  }
+
+  const spinner = new Spinner('Building documentation...')
+
+  try {
+    // Step 1: Build the docs (unless --skip-build)
+    if (!options.skipBuild) {
+      if (!verbose) spinner.start()
+      const buildSuccess = await buildDocs({
+        config: options.config,
+        dir: options.dir,
+        outdir: options.outdir,
+        verbose,
+      })
+      if (!buildSuccess) {
+        if (!verbose) spinner.fail('Build failed')
+        return false
+      }
+      if (!verbose) spinner.succeed('Documentation built successfully')
+    }
+    else if (!existsSync(sourceDir)) {
+      logError(`Built documentation directory not found at ${sourceDir}. Run 'bunpress build' first or omit --skip-build.`)
+      return false
+    }
+
+    // Step 2: Deploy static assets to Cloudflare Pages
+    const tsCloud = await loadTsCloud()
+    const pages = new tsCloud.CloudflarePagesProvider({ apiToken, accountId })
+
+    if (!verbose) {
+      spinner.text = `Ensuring Cloudflare Pages project "${projectName}"...`
+      spinner.start()
+    }
+    else {
+      console.log(`\nEnsuring Cloudflare Pages project "${projectName}"...`)
+    }
+
+    const project = await pages.ensureProject(projectName, productionBranch)
+    if (verbose) {
+      console.log(`Project: ${project.name} (${project.subdomain})`)
+    }
+
+    if (!verbose) {
+      spinner.text = `Deploying ${sourceDir} to Cloudflare Pages...`
+    }
+
+    const deployResult = await pages.deployDirectory({
+      project: project.name,
+      directory: sourceDir,
+      branch,
+      onProgress: (done: number, total: number) => {
+        if (verbose) {
+          console.log(`[upload] ${done}/${total} files`)
+        }
+        else {
+          spinner.text = `Uploading ${done}/${total} files...`
+        }
+      },
+    })
+
+    if (!verbose) {
+      spinner.succeed(`Deployed ${deployResult.total} files (${deployResult.uploaded} changed)`)
+    }
+    else {
+      console.log(`Deployed ${deployResult.total} files, ${deployResult.uploaded} changed (${(deployResult.uploadedBytes / 1024 / 1024).toFixed(2)} MiB uploaded)`)
+    }
+
+    // Step 3: Attach custom domains & reconcile DNS (production deploys only)
+    if (!options.preview && !options.skipDns && hostnames.length > 0 && apexDomain) {
+      const cfDns = new tsCloud.CloudflareProvider(apiToken, { accountId })
+      const porkbunApiKey = cloudConfig.dnsProvider?.apiKey || process.env.PORKBUN_API_KEY
+      const porkbunSecretKey = cloudConfig.dnsProvider?.secretKey || process.env.PORKBUN_SECRET_KEY
+
+      let zoneReady = false
+      let zoneNameServers: string[] = []
+
+      try {
+        let zone = await cfDns.getZoneDetails(apexDomain)
+        if (!zone) {
+          if (verbose)
+            console.log(`Creating Cloudflare DNS zone for ${apexDomain}...`)
+          const created = await cfDns.createZone(apexDomain, { accountId })
+          zone = created
+          if (verbose)
+            console.log(`Cloudflare zone ready (${created.id}, status: ${created.status}, NS: ${created.nameServers.join(', ')})`)
+        }
+        zoneReady = Boolean(zone)
+        zoneNameServers = zone?.nameServers ?? []
+      }
+      catch (error: any) {
+        console.warn(`⚠ Could not ensure Cloudflare zone for ${apexDomain}: ${error?.message || error}`)
+      }
+
+      // If Porkbun credentials are available and Cloudflare gave nameservers, ensure Porkbun delegates to Cloudflare
+      if (zoneReady && zoneNameServers.length > 0 && porkbunApiKey && porkbunSecretKey && tsCloud.PorkbunProvider) {
+        try {
+          const porkbun = new tsCloud.PorkbunProvider(porkbunApiKey, porkbunSecretKey)
+          const currentNs = (await porkbun.getNameServers(apexDomain)).map((n: string) => n.toLowerCase()).sort()
+          const targetNs = zoneNameServers.map((n: string) => n.toLowerCase()).sort()
+          const matches = currentNs.length === targetNs.length && currentNs.every((n: string, i: number) => n === targetNs[i])
+
+          if (!matches) {
+            if (verbose)
+              console.log(`Updating Porkbun nameservers for ${apexDomain} -> ${zoneNameServers.join(', ')}...`)
+            await porkbun.updateNameServers(apexDomain, zoneNameServers)
+            await cfDns.requestActivationCheck(apexDomain).catch(() => {})
+            console.log(`Updated Porkbun nameservers for ${apexDomain} -> ${zoneNameServers.join(', ')}`)
+          }
+          else if (verbose) {
+            console.log(`Porkbun nameservers for ${apexDomain} already point to Cloudflare`)
+          }
+        }
+        catch (error: any) {
+          console.warn(`⚠ Could not update Porkbun nameservers for ${apexDomain}: ${error?.message || error}`)
+        }
+      }
+
+      for (const hostname of hostnames) {
+        try {
+          const attached = await pages.attachCustomDomain(project.name, hostname)
+          if (attached && verbose)
+            console.log(`Attached custom domain: ${hostname}`)
+
+          if (zoneReady) {
+            const record = tsCloud.pagesDnsRecord(hostname, project.subdomain)
+            await cfDns.upsertRecord(apexDomain, record)
+            if (verbose)
+              console.log(`DNS CNAME (proxied): ${hostname} -> ${record.value}`)
+          }
+          else if (porkbunApiKey && porkbunSecretKey && tsCloud.PorkbunProvider) {
+            const porkbun = new tsCloud.PorkbunProvider(porkbunApiKey, porkbunSecretKey)
+            const target = project.subdomain.endsWith('.pages.dev') ? project.subdomain : `${project.subdomain}.pages.dev`
+            const isApex = hostname === apexDomain
+            await porkbun.upsertRecord(apexDomain, {
+              name: hostname,
+              type: isApex ? 'ALIAS' : 'CNAME',
+              content: target,
+              ttl: 600,
+            })
+            if (verbose)
+              console.log(`Porkbun ${isApex ? 'ALIAS' : 'CNAME'}: ${hostname} -> ${target}`)
+          }
+        }
+        catch (error: any) {
+          console.warn(`⚠ Could not reconcile ${hostname}: ${error?.message || error}`)
+        }
+      }
+    }
+
+    // Success output
+    console.log('\n' + '='.repeat(50))
+    logSuccess('Deployment complete!')
+    console.log('='.repeat(50))
+
+    console.log(`\nCloudflare Pages Project: ${project.name}`)
+    console.log(`Pages Subdomain: https://${project.subdomain}`)
+    console.log(`Deployment URL: ${deployResult.deployment.url}`)
+    console.log(`Files: ${deployResult.total} total, ${deployResult.uploaded} uploaded`)
+
+    if (!options.preview && hostnames.length > 0) {
+      console.log(`Custom Domains: ${hostnames.join(', ')}`)
+      console.log(`\nYour site: https://${hostnames[0]}`)
+    }
+    else {
+      console.log(`\nYour site: ${deployResult.deployment.url}`)
+    }
+
+    return true
+  }
+  catch (error: any) {
+    if (!verbose) spinner.fail('Deployment failed')
+    logError(error.message)
+    if (verbose && error.stack) {
+      console.error(error.stack)
+    }
+    return false
+  }
 }
 
 /**
@@ -218,29 +471,19 @@ export async function deployCommand(options: DeployOptions = {}): Promise<boolea
   const bunPressConfig = await resolveConfig(options)
   const cloudConfig = bunPressConfig.cloud || {}
   const verbose = options.verbose ?? bunPressConfig.verbose ?? false
+  const driver = options.driver || cloudConfig.driver || 'aws'
 
-  // Everything below is CloudFormation, S3 and CloudFront. Someone who writes a
-  // different driver has asked for something this command cannot do, and the
-  // useful answer is to say so - not to deploy to AWS anyway and let them find
-  // out from the bill.
-  if (cloudConfig.driver && cloudConfig.driver !== 'aws') {
-    logError(`Unsupported cloud driver: ${cloudConfig.driver}. Only 'aws' is implemented.`)
+  if (driver !== 'aws' && driver !== 'cloudflare') {
+    logError(`Unsupported cloud driver: ${driver}. Supported drivers: 'aws', 'cloudflare'.`)
     return false
   }
 
-  // Merge options with config
-  const region = options.region || cloudConfig.region || 'us-east-1'
+  // Merge shared options with config
   const domain = options.domain || cloudConfig.domain
   const subdomain = options.subdomain || cloudConfig.subdomain
   const baseDomain = options.baseDomain || cloudConfig.baseDomain
-  const bucket = options.bucket || cloudConfig.bucket
-  const stackName = options.stackName || cloudConfig.stackName
-  const hostedZoneId = options.hostedZoneId || cloudConfig.hostedZoneId
-  const certificateArn = options.certificateArn || cloudConfig.certificateArn
-  const cacheControl = cloudConfig.cacheControl || 'max-age=31536000, public'
   const outDir = options.outdir || bunPressConfig.outDir || './dist'
   const sourceDir = join(outDir, '.bunpress')
-  const invalidateCache = options.invalidate === false ? false : cloudConfig.invalidateCache
 
   // Determine full domain
   let fullDomain: string | undefined
@@ -251,8 +494,26 @@ export async function deployCommand(options: DeployOptions = {}): Promise<boolea
     fullDomain = `${subdomain}.${baseDomain}`
   }
 
-  // Generate site name for CloudFormation stack
+  // Generate site name for stack / project naming
   const siteName = fullDomain?.replace(/\./g, '-') || 'bunpress-site'
+
+  if (driver === 'cloudflare') {
+    return deployCloudflarePages(bunPressConfig, options, {
+      fullDomain,
+      siteName,
+      sourceDir,
+      verbose,
+    })
+  }
+
+  // AWS driver options
+  const region = options.region || cloudConfig.region || 'us-east-1'
+  const bucket = options.bucket || cloudConfig.bucket
+  const stackName = options.stackName || cloudConfig.stackName
+  const hostedZoneId = options.hostedZoneId || cloudConfig.hostedZoneId
+  const certificateArn = options.certificateArn || cloudConfig.certificateArn
+  const cacheControl = cloudConfig.cacheControl || 'max-age=31536000, public'
+  const invalidateCache = options.invalidate === false ? false : cloudConfig.invalidateCache
 
   // Check for DNS provider configuration (skipped when --skip-dns is requested)
   let dnsProviderConfig: any = null
