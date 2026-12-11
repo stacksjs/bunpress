@@ -1,3 +1,17 @@
+[Compare changes](https://github.com/stacksjs/bunpress/compare/v0.2.40...v0.2.41)
+
+## ✨ Features
+
+- **deploy**: add Cloudflare Pages driver with Cloudflare DNS and Porkbun NS delegation ([484da59](https://github.com/stacksjs/bunpress/commit/484da59)) _(by Chris <chrisbreuer93@gmail.com>)_
+
+## 🔧 Chores
+
+- release v0.2.41 ([5c9a07b](https://github.com/stacksjs/bunpress/commit/5c9a07b)) _(by Chris <chrisbreuer93@gmail.com>)_
+
+## Contributors
+
+- _Chris <chrisbreuer93@gmail.com>_
+
 [Compare changes](https://github.com/stacksjs/bunpress/compare/v0.2.39...v0.2.40)
 
 ## 🐛 Bug Fixes
