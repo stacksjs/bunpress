@@ -720,8 +720,11 @@ cli
   })
 
 cli
-  .command('deploy', 'Deploy documentation to AWS using CloudFormation (S3 + CloudFront + Route53)')
-  .option('--region <region>', 'AWS region for S3 bucket', { default: 'us-east-1' })
+  .command('deploy', 'Deploy documentation to AWS using CloudFormation (S3 + CloudFront + Route53/Porkbun/GoDaddy)')
+  .option('--config <config>', 'Path to config file')
+  .option('--dir <dir>', 'Documentation directory')
+  .option('--outdir <outdir>', 'Output directory')
+  .option('--region <region>', 'AWS region for S3 bucket')
   .option('--bucket <bucket>', 'S3 bucket name (auto-generated if not provided)')
   .option('--domain <domain>', 'Custom domain (e.g., docs.example.com)')
   .option('--subdomain <subdomain>', 'Subdomain (used with --base-domain)')
@@ -729,13 +732,27 @@ cli
   .option('--stack-name <stackName>', 'CloudFormation stack name')
   .option('--hosted-zone-id <hostedZoneId>', 'Route53 hosted zone ID (auto-detected from domain)')
   .option('--certificate-arn <certificateArn>', 'ACM certificate ARN (auto-created if not provided)')
+  .option('--dns-provider <dnsProvider>', 'External DNS provider (porkbun, godaddy, route53)')
+  .option('--skip-build', 'Skip building docs before deploying', { default: false })
+  .option('--skip-dns', 'Skip DNS verification and record updates', { default: false })
+  .option('--clean', 'Clean existing files from the S3 bucket before uploading', { default: false })
+  .option('--invalidate', 'Invalidate CloudFront cache after upload (use --no-invalidate to skip)', { default: true })
   .option('--dry-run', 'Show configuration without deploying', { default: false })
   .option('--verbose', 'Enable verbose logging', { default: defaultOptions.verbose })
   .action(async (options: CliOption & {
+    region?: string
+    bucket?: string
+    domain?: string
+    subdomain?: string
     baseDomain?: string
     stackName?: string
     hostedZoneId?: string
     certificateArn?: string
+    dnsProvider?: string
+    skipBuild?: boolean
+    skipDns?: boolean
+    clean?: boolean
+    invalidate?: boolean
     dryRun?: boolean
   }) => {
     const { deployCommand } = await import('./commands/deploy')

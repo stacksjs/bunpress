@@ -64,7 +64,7 @@
     "typescript": "^7.0.2"
   },
   "peerDependencies": {
-    "@stacksjs/ts-cloud": "^0.7.51"
+    "@stacksjs/ts-cloud": ">=0.7.51"
   },
   "peerDependenciesMeta": {
     "@stacksjs/ts-cloud": {
