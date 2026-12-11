@@ -1,3 +1,14 @@
+[Compare changes](https://github.com/stacksjs/bunpress/compare/v0.2.38...v0.2.39)
+
+## ✨ Features
+
+- **deploy**: support --config/--dns-provider/--skip-build/--skip-dns and sync CloudFront directory-index rewrite ([f74494f](https://github.com/stacksjs/bunpress/commit/f74494f)) _(by Chris)_
+- srcExclude keeps markdown beside the docs out of the site ([bcf4ba7](https://github.com/stacksjs/bunpress/commit/bcf4ba7)) _(by Chris)_
+
+## Contributors
+
+- _Chris_
+
 [Compare changes](https://github.com/stacksjs/bunpress/compare/v0.2.37...v0.2.38)
 
 ## ✨ Features
