@@ -40,12 +40,20 @@ async function loadTsCloud(): Promise<any> {
   try {
     return await import(tsCloudModule)
   }
-  catch (error) {
-    throw new Error(
-      'Deploying requires @stacksjs/ts-cloud, which is an optional dependency.\n'
-      + 'Install it with:  bun add -d @stacksjs/ts-cloud\n'
-      + `Original error: ${error instanceof Error ? error.message : String(error)}`,
-    )
+  catch (firstError) {
+    // When bunpress is invoked globally or from a linked checkout, resolve
+    // @stacksjs/ts-cloud from the caller's project directory as a fallback.
+    try {
+      const resolved = Bun.resolveSync(tsCloudModule, process.cwd())
+      return await import(resolved)
+    }
+    catch {
+      throw new Error(
+        'Deploying requires @stacksjs/ts-cloud, which is an optional dependency.\n'
+        + 'Install it with:  bun add -d @stacksjs/ts-cloud\n'
+        + `Original error: ${firstError instanceof Error ? firstError.message : String(firstError)}`,
+      )
+    }
   }
 }
 
