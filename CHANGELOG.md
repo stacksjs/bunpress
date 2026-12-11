@@ -1,3 +1,17 @@
+[Compare changes](https://github.com/stacksjs/bunpress/compare/v0.2.39...v0.2.40)
+
+## 🐛 Bug Fixes
+
+- **cli**: use static bun Glob import in doctor/clean/stats to avoid broken minification ([92cb319](https://github.com/stacksjs/bunpress/commit/92cb319)) _(by Chris <chrisbreuer93@gmail.com>)_
+
+## 🔧 Chores
+
+- release v0.2.40 ([cecb91c](https://github.com/stacksjs/bunpress/commit/cecb91c)) _(by Chris <chrisbreuer93@gmail.com>)_
+
+## Contributors
+
+- _Chris <chrisbreuer93@gmail.com>_
+
 [Compare changes](https://github.com/stacksjs/bunpress/compare/v0.2.38...v0.2.39)
 
 ## ✨ Features
