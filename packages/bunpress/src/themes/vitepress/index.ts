@@ -2154,7 +2154,6 @@ const codeGroupCSS = `/**
   .code-group-tabs {
     margin-right: 0;
     margin-left: 0;
-    border-radius: 8px 8px 0 0;
   }
 }
 
@@ -2240,24 +2239,30 @@ const codeGroupCSS = `/**
   padding: 0;
 }
 
+.code-group-panel > pre,
+.code-group-panel > pre[data-lang],
 .bp-doc .code-group-panel > pre,
+.bp-doc .code-group-panel > pre[data-lang],
+article .code-group-panel > pre,
+article .code-group-panel > pre[data-lang],
 .bp-doc .code-group-panel > div[class*='language-'] {
-  margin: 0;
-  border: none;
-  border-radius: 0;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
 }
 
 /* Code group container */
 .code-group {
   margin: 16px 0;
-  border: 1px solid var(--bp-c-divider);
-  border-radius: 8px;
+  border: 1px solid var(--bp-code-tab-divider, var(--bp-c-divider));
+  border-radius: 10px;
   overflow: hidden;
+  background-color: var(--bp-code-block-bg);
 }
 
 @media (min-width: 640px) {
   .code-group {
-    border: none;
+    border-radius: 10px;
   }
 }
 
@@ -3014,7 +3019,7 @@ export const layoutCSS = `/**
 .BPHeroCode {
   width: 100%;
   min-width: 0;
-  border: 1px solid var(--bp-c-divider);
+  border: 1px solid var(--bp-code-tab-divider, var(--bp-c-divider));
   border-radius: 12px;
   background: var(--bp-code-block-bg, var(--bp-c-bg-alt));
   overflow: hidden;
@@ -3026,7 +3031,7 @@ export const layoutCSS = `/**
   gap: 4px;
   min-height: 38px;
   padding: 0 12px;
-  border-bottom: 1px solid var(--bp-c-divider);
+  border-bottom: 1px solid var(--bp-code-tab-divider, var(--bp-c-divider));
 }
 
 .BPHeroCode-head:empty {
