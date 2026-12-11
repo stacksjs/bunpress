@@ -1,3 +1,17 @@
+[Compare changes](https://github.com/stacksjs/bunpress/compare/v0.2.42...v0.2.43)
+
+## 🐛 Bug Fixes
+
+- **theme**: unify code-group panel borders/margins and use code-tab divider on BPHeroCode-head ([b620e8d](https://github.com/stacksjs/bunpress/commit/b620e8d)) _(by Chris <chrisbreuer93@gmail.com>)_
+
+## 🔧 Chores
+
+- release v0.2.43 ([cb92028](https://github.com/stacksjs/bunpress/commit/cb92028)) _(by Chris <chrisbreuer93@gmail.com>)_
+
+## Contributors
+
+- _Chris <chrisbreuer93@gmail.com>_
+
 [Compare changes](https://github.com/stacksjs/bunpress/compare/v0.2.41...v0.2.42)
 
 ## 🐛 Bug Fixes
