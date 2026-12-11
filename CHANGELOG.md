@@ -1,3 +1,17 @@
+[Compare changes](https://github.com/stacksjs/bunpress/compare/v0.2.41...v0.2.42)
+
+## 🐛 Bug Fixes
+
+- **deploy**: resolve @stacksjs/ts-cloud from caller cwd via Bun.resolveSync fallback ([a1b3879](https://github.com/stacksjs/bunpress/commit/a1b3879)) _(by Chris <chrisbreuer93@gmail.com>)_
+
+## 🔧 Chores
+
+- release v0.2.42 ([cd31282](https://github.com/stacksjs/bunpress/commit/cd31282)) _(by Chris <chrisbreuer93@gmail.com>)_
+
+## Contributors
+
+- _Chris <chrisbreuer93@gmail.com>_
+
 [Compare changes](https://github.com/stacksjs/bunpress/compare/v0.2.40...v0.2.41)
 
 ## ✨ Features
