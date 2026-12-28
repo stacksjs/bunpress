@@ -1352,8 +1352,8 @@ function resolvePageMeta(
     || headingText
     || siteTitle
 
-  // `Page | Site`, but never `Site | Site` on the landing page.
-  const documentTitle = pageTitle && pageTitle !== siteTitle
+  // `Page | Site`, but never `Site | Site` on the landing page, however it is capitalized.
+  const documentTitle = pageTitle && pageTitle.toLowerCase() !== siteTitle.toLowerCase()
     ? `${pageTitle} | ${siteTitle}`
     : siteTitle
 

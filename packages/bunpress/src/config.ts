@@ -35,7 +35,6 @@ export const defaultConfig: BunPressConfig = {
     meta: {
       description: 'Documentation built with BunPress',
       generator: 'BunPress',
-      viewport: 'width=device-width, initial-scale=1.0',
     },
     sidebar: {
       '/': [

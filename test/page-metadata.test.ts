@@ -44,6 +44,18 @@ describe('per-page metadata', () => {
     expect(html).toContain('<title>My Site</title>')
   })
 
+  it('does not repeat a site title the page writes with other capitals', async () => {
+    const html = await render('<h1>My site</h1>')
+
+    expect(html).toContain('<title>My Site</title>')
+  })
+
+  it('declares the viewport once', async () => {
+    const html = await render('<h1>Getting Started</h1>')
+
+    expect(html.match(/<meta name="viewport"/g)).toHaveLength(1)
+  })
+
   it('falls back to the site title when a page has no heading', async () => {
     const html = await render('<p>Just prose.</p>')
 
